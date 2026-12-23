@@ -1,5 +1,7 @@
 # Robotics Learning
 
+[Open the learning index on GitHub Pages](https://tonyinvent.github.io/robotics_learning/)
+
 How do joint angles determine where a robot's foot lands? How much torque does it take to move the leg? These notes explore kinematics and dynamics through a two-link robot leg with a hip and a knee.
 
 ## Four questions about the same leg

@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Robotics Learning | Robot Dynamics</title>
+  <meta name="description" content="Study robot dynamics in English or Chinese. Derive the mass matrix of a two-link leg and use it to calculate joint accelerations and motor torques.">
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0d1117;
+      --surface: #161b22;
+      --border: #30363d;
+      --text: #e6edf3;
+      --secondary: #a1abb6;
+      --accent: #58a6ff;
+      --mono: 'Cascadia Code', 'JetBrains Mono', 'Fira Code', Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; }
+    body {
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font: 1rem/1.6 'Segoe UI', system-ui, -apple-system, sans-serif;
+    }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; text-underline-offset: 4px; }
+    a:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+    .energy { --color: #4cc9f0; }
+    .mass { --color: #f0883e; }
+    .motion { --color: #21c7cc; }
+    .geometry { --color: #ff639e; }
+
+    header {
+      text-align: center;
+      padding: 60px 24px 40px;
+      background: linear-gradient(180deg, #58a6ff0d, transparent);
+      border-bottom: 1px solid var(--border);
+    }
+    h1 { font-size: 2rem; letter-spacing: -0.5px; margin-bottom: 8px; }
+    h1 span { color: var(--accent); }
+    header p {
+      font-size: 1.05rem;
+      color: var(--secondary);
+      max-width: 580px;
+      margin: 0 auto 20px;
+    }
+    .guides { font-size: 0.9rem; color: var(--secondary); }
+    .guides a { padding: 8px; font-weight: 600; }
+
+    .progression {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 32px 12px;
+      gap: 6px;
+    }
+    .progression a {
+      padding: 8px 14px;
+      background: var(--surface);
+      color: var(--color);
+      border: 1px solid color-mix(in srgb, var(--color) 35%, transparent);
+      border-radius: 8px;
+      font: 600 0.8rem/1.6 var(--mono);
+      text-align: center;
+    }
+    .progression a:hover { border-color: currentColor; text-decoration: none; }
+    .progression span { font-size: 1.2rem; color: #66717f; }
+
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+      padding: 0 24px 40px;
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+    article {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 24px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-top: 2px solid var(--color);
+      border-radius: 10px;
+      scroll-margin-top: 20px;
+    }
+    article:hover, article:focus-within, article:target {
+      border-color: var(--color);
+      background: #19212c;
+      box-shadow: 0 4px 20px #0004;
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      article { transition: transform 0.2s, background 0.2s, border-color 0.2s; }
+      article:hover { transform: translateY(-2px); }
+    }
+    .icon { font-size: 1.6rem; line-height: 1.2; }
+    .tag {
+      color: var(--color);
+      background: color-mix(in srgb, var(--color) 12%, transparent);
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      padding: 2px 8px;
+      border-radius: 12px;
+    }
+    h2 { font-size: 1.12rem; font-weight: 600; }
+    article p { flex: 1; font-size: 0.9rem; color: var(--secondary); }
+    .links { display: flex; gap: 20px; margin-top: 4px; }
+    .links a { color: var(--color); font: 600 0.82rem/1.6 var(--mono); padding: 6px 0; }
+    /* The card opens the English section. Keep the Chinese link above it. */
+    .links a:first-child::after { content: ''; position: absolute; inset: 0; }
+    .links a:last-child { position: relative; }
+    footer {
+      text-align: center;
+      padding: 24px;
+      font-size: 0.8rem;
+      color: var(--secondary);
+      border-top: 1px solid var(--border);
+    }
+    footer a { display: inline-block; padding: 4px 8px; }
+    @media (max-width: 1000px) {
+      .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 700px) {
+      header { padding: 36px 18px 24px; }
+      h1 { font-size: 1.65rem; }
+      header p { font-size: 0.96rem; }
+      .progression { display: grid; grid-template-columns: 1fr 1fr; padding: 20px 12px; gap: 8px; }
+      .progression span { display: none; }
+      .progression a { padding: 10px 4px; }
+      .cards { grid-template-columns: 1fr; padding: 0 12px 24px; }
+      article { padding: 20px; }
+      .links a { padding: 12px 0; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Robotics <span>Learning</span></h1>
+    <p>How much torque does it take to move a robot leg? Follow a two-link model from kinetic energy to forward and inverse dynamics.</p>
+    <nav class="guides" aria-label="Read the full guide">
+      Full guide
+      <a href="Robot_Dynamics_From_Mass_Matrix_to_Variational_Principle_EN.html" hreflang="en">English</a>
+      ·
+      <a href="Robot_Dynamics_From_Mass_Matrix_to_Variational_Principle.html" lang="zh" hreflang="zh">中文</a>
+    </nav>
+  </header>
+  <main>
+    <nav class="progression" aria-label="Jump to a topic">
+      <a class="energy" href="#energy">Kinetic energy</a>
+      <span aria-hidden="true">→</span>
+      <a class="mass" href="#mass">Mass matrix</a>
+      <span aria-hidden="true">→</span>
+      <a class="motion" href="#dynamics">FD / ID</a>
+      <span aria-hidden="true">→</span>
+      <a class="geometry" href="#geometry">Geometry</a>
+    </nav>
+    <section class="cards" aria-label="Robot dynamics chapters">
+      <article id="energy" class="energy">
+        <span class="icon" aria-hidden="true">⚖️</span>
+        <span class="tag">Sections 1–2</span>
+        <h2>Why mass becomes a matrix</h2>
+        <p>Start with Newton’s second law. Add a second joint and see why a torque at the hip can also accelerate the knee.</p>
+        <div class="links">
+          <a href="Robot_Dynamics_From_Mass_Matrix_to_Variational_Principle_EN.html#part-i-why-does-mass-become-a-matrix" hreflang="en" aria-label="English, sections 1–2">English →</a>
+          <a href="Robot_Dynamics_From_Mass_Matrix_to_Variational_Principle.html#第一部分质量为什么会变成矩阵" hreflang="zh" lang="zh" aria-label="中文，第 1–2 节">中文 →</a>
+        </div>
+      </article>
+      <article id="jacobians" class="energy">
+        <span class="icon" aria-hidden="true">📐</span>
+        <span class="tag">Sections 3–6</span>
+        <h2>Kinetic energy and Jacobians</h2>
+        <p>Use a Jacobian to turn joint speeds into the linear and angular velocities of each link. Combine their energies to find the mass matrix.</p>
+        <div class="links">
+          <a href="Robot_Dynamics_From_Mass_Matrix_to_Variational_Principle_EN.html#part-ii-from-rigid-body-kinetic-energy-to-the-mass-matrix" hreflang="en" aria-label="English, sections 3–6">English →</a>
+          <a href="Robot_Dynamics_From_Mass_Matrix_to_Variational_Principle.html#第二部分从刚体动能到质量矩阵" hreflang="zh" lang="zh" aria-label="中文，第 3–6 节">中文 →</a>
+        </div>
+      </article>
+      <article id="mass" class="mass">
+        <span class="icon" aria-hidden="true">🦿</span>
+        <span class="tag">Sections 7–12</span>
+        <h2>The hip and knee model</h2>
+        <p>Work out the mass matrix of a two-link leg by hand. See how bending the knee changes the inertia felt at the hip.</p>
+        <div class="links">
+          <a href="Robot_Dynamics_From_Mass_Matrix_to_Variational_Principle_EN.html#part-iii-deriving-the-mass-matrix-of-a-hipknee-system-by-hand" hreflang="en" aria-label="English, sections 7–12">English →</a>
+          <a href="Robot_Dynamics_From_Mass_Matrix_to_Variational_Principle.html#第三部分亲手推导髋关节与膝关节的质量矩阵" hreflang="zh" lang="zh" aria-label="中文，第 7–12 节">中文 →</a>
+        </div>
+      </article>
+      <article id="lagrange" class="mass">
+        <span class="icon" aria-hidden="true">📜</span>
+        <span class="tag">Sections 13–23</span>
+        <h2>The Lagrange equations</h2>
+        <p>Vary a trajectory while keeping its endpoints fixed. Follow the derivation from stationary action to the equations of motion.</p>
+        <div class="links">
+          <a href="Robot_Dynamics_From_Mass_Matrix_to_Variational_Principle_EN.html#part-iv-deriving-the-lagrange-equations-from-the-calculus-of-variations" hreflang="en" aria-label="English, sections 13–23">English →</a>
+          <a href="Robot_Dynamics_From_Mass_Matrix_to_Variational_Principle.html#第四部分从变分法推导拉格朗日方程" hreflang="zh" lang="zh" aria-label="中文，第 13–23 节">中文 →</a>
+        </div>
+      </article>
+      <article id="dynamics" class="motion">
+        <span class="icon" aria-hidden="true">⚙️</span>
+        <span class="tag">Sections 24–26</span>
+        <h2>Forward and inverse dynamics</h2>
+        <p>Calculate joint accelerations from motor torques, then reverse the problem. Find the torques needed to produce a desired acceleration.</p>
+        <div class="links">
+          <a href="Robot_Dynamics_From_Mass_Matrix_to_Variational_Principle_EN.html#part-vi-completing-the-dynamics-of-the-two-link-robot" hreflang="en" aria-label="English, sections 24–26">English →</a>
+          <a href="Robot_Dynamics_From_Mass_Matrix_to_Variational_Principle.html#第六部分完成二连杆机器人的动力学方程" hreflang="zh" lang="zh" aria-label="中文，第 24–26 节">中文 →</a>
+        </div>
+      </article>
+      <article id="geometry" class="geometry">
+        <span class="icon" aria-hidden="true">🌐</span>
+        <span class="tag">Sections 27–32</span>
+        <h2>Geometry and floating bases</h2>
+        <p>See how the mass matrix defines distance in joint space. Then let the robot’s base move and examine what changes in simulation.</p>
+        <div class="links">
+          <a href="Robot_Dynamics_From_Mass_Matrix_to_Variational_Principle_EN.html#part-vii-unifying-robot-dynamics-and-differential-geometry" hreflang="en" aria-label="English, sections 27–32">English →</a>
+          <a href="Robot_Dynamics_From_Mass_Matrix_to_Variational_Principle.html#第七部分机器人动力学与微分几何的统一" hreflang="zh" lang="zh" aria-label="中文，第 27–32 节">中文 →</a>
+        </div>
+      </article>
+    </section>
+  </main>
+  <footer>
+    <a href="https://github.com/TonyInvent/robotics_learning">github.com/TonyInvent/robotics_learning</a>
+    <br>
+    Related project
+    <a href="https://tonyinvent.github.io/Controllers-from-PID-to-QP_MPC/index.html">Controllers from PID to QP-MPC</a>
+  </footer>
+</body>
+</html>
